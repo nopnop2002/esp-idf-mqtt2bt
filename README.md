@@ -7,8 +7,8 @@ MQTT to Bluetooth bridge for ESP-IDF
 
 
 # Software requirements
-ESP-IDF V4.4/V5.x.   
-ESP-IDF V5.1 is required when using ESP32-C6.   
+ESP-IDF V5.0 or later.   
+ESP-IDF V4.4 release branch reached EOL in July 2024.   
 
 
 # Using classic bluetooth (ESP32 only)
