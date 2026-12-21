@@ -27,18 +27,10 @@ static const char *TAG = "SUB";
 
 extern QueueHandle_t xQueueSpp;
 
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_t event_id, void *event_data)
-#else
-static esp_err_t mqtt_event_handler(esp_mqtt_event_handle_t event)
-#endif
 {
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 	esp_mqtt_event_handle_t event = event_data;
 	CMD_t *cmdBuf = handler_args;
-#else
-	CMD_t *cmdBuf = event->user_context; 
-#endif
 	ESP_LOGI(TAG, "taskHandle=0x%x", (unsigned int)cmdBuf->taskHandle);
 	cmdBuf->mqtt_event_id = event->event_id;
 	switch (event->event_id) {
@@ -76,9 +68,6 @@ static esp_err_t mqtt_event_handler(esp_mqtt_event_handle_t event)
 			ESP_LOGI(TAG, "Other event id:%d", event->event_id);
 			break;
 	}
-#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(5, 0, 0)
-	return ESP_OK;
-#endif
 }
 
 esp_err_t query_mdns_host(const char * host_name, char *ip);
@@ -112,7 +101,6 @@ void mqtt_sub(void *pvParameters)
 	CMD_t cmdBuf;
 	cmdBuf.taskHandle = xTaskGetCurrentTaskHandle();
 	ESP_LOGI(TAG, "taskHandle=0x%x", (unsigned int)cmdBuf.taskHandle);
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 	esp_mqtt_client_config_t mqtt_cfg = {
 		.broker.address.uri = uri,
 		.broker.address.port = 1883,
@@ -122,25 +110,9 @@ void mqtt_sub(void *pvParameters)
 #endif
 		.credentials.client_id = client_id
 	};
-#else
-	esp_mqtt_client_config_t mqtt_cfg = {
-		.user_context = &cmdBuf,
-		.uri = uri,
-		.port = 1883,
-		.event_handle = mqtt_event_handler,
-#if CONFIG_BROKER_AUTHENTICATION
-		.username = CONFIG_AUTHENTICATION_USERNAME,
-		.password = CONFIG_AUTHENTICATION_PASSWORD,
-#endif
-		.client_id = client_id
-	};
-#endif
 
 	esp_mqtt_client_handle_t mqtt_client = esp_mqtt_client_init(&mqtt_cfg);
-
-#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 	esp_mqtt_client_register_event(mqtt_client, ESP_EVENT_ANY_ID, mqtt_event_handler, &cmdBuf);
-#endif
 
 	esp_err_t ret = esp_mqtt_client_start(mqtt_client);
 	ESP_LOGI(TAG, "esp_mqtt_client_start ret=%d", ret);
